@@ -2,6 +2,39 @@
  "_comment": "Shadow Betting update notes (user, 2026-11-29): newest first, one entry per update, the same lines in all 9 languages. The standalone app/site pops the newest entry up once; the full game shows them only under Shadow Betting's bell and adds them to the next release's patch notes as a Shadow Betting section (tools/shadow_betting_notes.py prints it). version: the public Shadow Betting version this entry ships in (1.0, 1.1...; tools/shadow_betting_version.py); tools/publish_shadow_betting.py refuses to publish a version without its entry.",
  "entries": [
   {
+   "version": "1.11",
+   "date": "2026-12-13",
+   "notes": {
+    "en": [
+     "Updated to YGO Rogue Duelist 0.2.60: new relic art by Nori, every relic shows its picture when it acts, new starting relics for Arkana and the Dueling Engine, and CPU fixes."
+    ],
+    "de": [
+     "Aktualisiert auf YGO Rogue Duelist 0.2.60: neue Relikt-Bilder von Nori, jedes Relikt zeigt sein Bild, wenn es wirkt, neue Start-Relikte für Arkana und die Dueling Engine und CPU-Verbesserungen."
+    ],
+    "es": [
+     "Actualizado a YGO Rogue Duelist 0.2.60: nuevo arte de reliquias de Nori, cada reliquia muestra su imagen cuando actúa, nuevas reliquias iniciales para Arkana y la Dueling Engine, y correcciones de la CPU."
+    ],
+    "fr": [
+     "Mis à jour vers YGO Rogue Duelist 0.2.60 : nouvelles images de reliques par Nori, chaque relique montre son image quand elle agit, nouvelles reliques de départ pour Arkana et la Dueling Engine, et corrections du CPU."
+    ],
+    "it": [
+     "Aggiornato a YGO Rogue Duelist 0.2.60: nuove immagini delle reliquie di Nori, ogni reliquia mostra la sua immagine quando si attiva, nuove reliquie iniziali per Arkana e la Dueling Engine e correzioni della CPU."
+    ],
+    "ja": [
+     "YGO Rogue Duelist 0.2.60 に更新：Nori による新しいレリックアート、発動するたびにレリックの画像を表示、Arkana とDueling Engineの新しい初期レリック、CPU の修正。"
+    ],
+    "ko": [
+     "YGO Rogue Duelist 0.2.60으로 업데이트: Nori의 새 유물 그림, 유물이 발동할 때마다 그림 표시, Arkana와 Dueling Engine의 새 시작 유물, CPU 수정."
+    ],
+    "pt": [
+     "Atualizado para YGO Rogue Duelist 0.2.60: nova arte de relíquias de Nori, cada relíquia mostra sua imagem quando age, novas relíquias iniciais para Arkana e a Dueling Engine e correções da CPU."
+    ],
+    "zh": [
+     "更新至 YGO Rogue Duelist 0.2.60：Nori 绘制的新遗物图，每个遗物发动时都会显示图片，Arkana 和Dueling Engine的新初始遗物，以及 CPU 修复。"
+    ]
+   }
+  },
+  {
    "version": "1.10",
    "date": "2026-12-12",
    "notes": {
