@@ -737,7 +737,7 @@ export const EDITORS=[
   ...updateFields({changed:()=>changed()}),
   {type:'section',label:'Saves and other mods',icon:'save'},
   {key:'separateSave',label:'Suggest a separate save (players choose when they turn the mod on)',type:'bool',wide:true},
-  {key:'requires',label:'Needs these mods on (IDs)',type:'strings'},{key:'loadAfter',label:'Loads after these mods (IDs)',type:'strings'},
+  {key:'requires',label:'Required mods (IDs)',type:'strings',hint:'Mods this mod needs. Players who turn this mod on get them turned on too, and they load before it. A required mod\'s ID is on its Mod info page.'},{key:'loadAfter',label:'Loads after these mods (IDs)',type:'strings'},
   {type:'section',label:'Code for the whole mod (optional)',icon:'code'},
   fixedCode('code/main.js','JavaScript: runs when the game starts','Can show texts, play sounds and react to events (Guide › Code).'),
   fixedCode('code/deck-builder.js','JavaScript: the deck builder screen','Adds buttons, Sort options, tabs and sections to "Build your deck" (Guide › Code).'),
@@ -746,6 +746,10 @@ export const EDITORS=[
   fixedCode('code/lua/global.lua','Lua: runs in every duel','EDOPro Lua, loaded at the start of every duel.')]},
  {id:'cards',title:'Cards',icon:'card',file:'cards/cards.json',studio:true},
  {id:'packs',title:'Packs',icon:'pack',file:'packs.json',fields:[
+  // Whole packs from .ydk files (Discord, Dec 12; edopro.js openYdkPacks).
+  {key:'_ydk',label:'Make packs from .ydk files',type:'custom',render:(obj,rerender)=>el('div',{class:'field wide'},
+   el('div',{class:'row wrap'},el('button',{type:'button',class:'add',onclick:async()=>{const {openYdkPacks}=await import('./edopro.js');await openYdkPacks(rerender,changed)}},icon('open'),el('span',{text:'Make packs from .ydk files…'}))),
+   el('small',{class:'hint',text:'Each .ydk becomes a pack, or fills one of your packs. Cards the game does not have come from EDOPro with their picture and script.'}))},
   {key:'add',label:'New packs',icon:'pack',type:'list',itemLabel:'Pack',addLabel:'Add a pack',thumb:p=>p.id?thumbOf(`assets/packs/${p.id}.jpg`):null,itemIcon:'pack',fields:[
    {key:'name',label:'Name',type:'text'},{key:'id',label:'Pack ID',type:'text',placeholder:'MOD-SKY',after:(p,old)=>{if(old&&old!==p.id){moveAsset(`assets/packs/${old}.jpg`,`assets/packs/${p.id}.jpg`);followed(followKey(old,p.id,{skip:p}));changed()}}},
    {key:'_pic',label:'Pack picture',type:'asset',kind:'image',own:true,fixed:p=>`assets/packs/${p.id||'?'}.jpg`,suggest:p=>p.id?`assets/packs/${p.id}.jpg`:null,need:'Give the pack an ID first.'},

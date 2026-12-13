@@ -460,7 +460,7 @@ export function relicText(effects){
  const fill=(text,b,always)=>b.k==='token'?relicTokenText(b):named(text,b).replace('{card}',`"${b.card||''}"`).replace('{from_field}',(FROM_FIELD.find(x=>x[0]===(b.from_field||'hand_field'))||FROM_FIELD[0])[1])
   .replace('{from}',(FROM.find(x=>x[0]===(b.from||'hand'))||FROM[0])[1]).replace('{whose}',W[b.whose||'you']).replace('{side} draws',(b.side||'you')==='you'?'you draw':'your opponent draws').replace('{side}',(b.side||'you')==='you'?'your':"your opponent's")
   .replace('{monster} monsters',!b.monster||b.monster==='any'?'monsters':`${monsterWord(b.monster)} monsters`).replace(' {monster} monster',!b.monster||b.monster==='any'?' monster':` ${monsterWord(b.monster)} monster`)
-  .replace('{duration}','').replace('{n}',Number(b.n??0).toLocaleString('en-US')).replace('{s}',b.n===1?'':'s').replace(b.n===1?/1 (additional )?coins/:/$^/,'1 $1coin').replace('1 undefinedcoin','1 coin')
+  .replace('{duration}','').replace('{n}',Number(b.n??0).toLocaleString('en-US')).replace('{s}',b.n===1?'':'s').replace(b.n===1?/\b1 (additional )?coins/:/$^/,'1 $1coin')
   // Menus of words ({mult}, {count}, {dest}, {foe}: mod_relic_blocks.PARAM_CHOICES), the first one by default.
   .replace(/\{(mult|count|dest|foe)\}/g,(all,key)=>{const o=game.relicBlocks.do.find(x=>x.key===b.k)?.params?.[key]?.options||[];return (o.find(x=>x[1]===b[key])||o[0]||[key])[0]})
   .replace(CARD_KINDS.includes(b.monster)?new RegExp(`(an? )?${monsterWord(b.monster)} monster`,'g'):/$^/,(all,a)=>(a?(/^[AEIOU]/.test(monsterWord(b.monster))?'an ':'a '):'')+`${monsterWord(b.monster)} Monster`);

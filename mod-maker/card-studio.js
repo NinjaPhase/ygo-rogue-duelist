@@ -71,7 +71,7 @@ function luaHelp(script,id,name,rerender,lead){
    el('a',{href:CARD_SCRIPTS,target:'_blank',rel:'noopener',text:'Project Ignis CardScripts'}),el('span',{text:' (folder "official", file c<card ID>.lua).'})),
   el('div',{class:'row wrap'},input,el('button',{type:'button',onclick:copy},icon('copy'),el('span',{text:'Start from its script'}))));
 }
-const LUA_TEMPLATE=(id,name)=>`-- ${name||'My card'}\nlocal s,id=GetID()\nfunction s.initial_effect(c)\n  -- Example: when this card is Normal Summoned, draw 1 card.\n  local e1=Effect.CreateEffect(c)\n  e1:SetCategory(CATEGORY_DRAW)\n  e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)\n  e1:SetCode(EVENT_SUMMON_SUCCESS)\n  e1:SetTarget(s.target)\n  e1:SetOperation(s.operation)\n  c:RegisterEffect(e1)\nend\nfunction s.target(e,tp,eg,ep,ev,re,r,chk)\n  if chk==0 then return Duel.IsPlayerCanDraw(tp,1) end\n  Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)\nend\nfunction s.operation(e,tp,eg,ep,ev,re,r,rp)\n  Duel.Draw(tp,1,REASON_EFFECT)\nend\n`;
+const LUA_TEMPLATE=(id,name)=>`-- ${name||'My card'}\nlocal s,id=GetID()\nfunction s.initial_effect(c)\n  -- Example: when this card is Normal Summoned, draw 1 card.\n  local e1=Effect.CreateEffect(c)\n  -- Its name on the Activate button: Effect names (below the script), the first one.\n  e1:SetDescription(aux.Stringid(id,0))\n  e1:SetCategory(CATEGORY_DRAW)\n  e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)\n  e1:SetCode(EVENT_SUMMON_SUCCESS)\n  e1:SetTarget(s.target)\n  e1:SetOperation(s.operation)\n  c:RegisterEffect(e1)\nend\nfunction s.target(e,tp,eg,ep,ev,re,r,chk)\n  if chk==0 then return Duel.IsPlayerCanDraw(tp,1) end\n  Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,tp,1)\nend\nfunction s.operation(e,tp,eg,ep,ev,re,r,rp)\n  Duel.Draw(tp,1,REASON_EFFECT)\nend\n`;
 
 // The text the game writes from blocks (a preview: the game's own wording can differ a little).
 // Block texts with their values put in, close to randomizer.py's _fmt (the preview only; the game writes the real text).
@@ -247,6 +247,7 @@ export function addCard(rerender,from=null,folder=''){
  requestAnimationFrame(()=>document.querySelector('.studio-form input')?.focus());
 }
 
+let listScroll=0;
 function cardList(data,rerender){
  const adds=data.add||[],changes=Object.entries(data.change||{});
  const search=el('input',{type:'search',placeholder:'Find a card…','aria-label':'Find a card'});search.value=query.text;
@@ -267,7 +268,11 @@ function cardList(data,rerender){
  pick.onkeydown=e=>{if(e.key==='Enter')change()};
  list.append(el('div',{class:'row'},pick,el('button',{type:'button',title:'Change this game card',onclick:change},icon('plus'))));
  search.oninput=()=>{query.text=search.value;const t=search.value.trim().toLowerCase();for(const r of items)r.hidden=!!t&&!r.dataset.find.includes(t);syncFolders(list)};queueMicrotask(()=>search.oninput());
- return el('aside',{class:'studio-list'},search,list);
+ // The list scrolls on its own and every change draws the page again: keep its place (Discord Dec 12, Dragunfire: "any
+ // modifications puts the list back at the top and i need to scroll down everytime").
+ const aside=el('aside',{class:'studio-list'},search,list);
+ aside.onscroll=()=>{listScroll=aside.scrollTop};requestAnimationFrame(()=>{aside.scrollTop=listScroll});
+ return aside;
 }
 
 // How a Fusion or Ritual Monster is summoned (user, Dec 10: "when fusion or ritual monster is selected (for custom cards)
@@ -456,6 +461,40 @@ function summonBox(card,rerender){
  return null;
 }
 
+// Names of a Lua card's effects (Dennis on Discord, Dec 10: a card with two activations showed "Activate effect" for
+// both; user, Dec 12: "Fix the activate effect thing"). They are the card's EDOPro strings (card.strings, 16 at most):
+// e:SetDescription(aux.Stringid(id,0)) names an effect with the first, and the game shows that name on its Activate
+// button, in the window that asks which effect to use and in effect choices (engine.js description).
+export function usedStrings(text){
+ const used=new Set();
+ for(const m of String(text||'').matchAll(/aux\.Stringid\(\s*id\s*,\s*(\d{1,2})\s*\)/g))if(Number(m[1])<16)used.add(Number(m[1]));
+ return [...used].sort((a,b)=>a-b);
+}
+export function setEffectName(card,n,value){
+ const names=[...(card.strings||[])];while(names.length<=n)names.push('');names[n]=String(value).slice(0,256);
+ while(names.length&&!names.at(-1).trim())names.pop();
+ if(names.length)card.strings=names;else delete card.strings;
+}
+function effectNames(card,script){
+ const box=el('div',{class:'effect-names'});
+ const draw=()=>{
+  const used=usedStrings(project.text[script]),names=card.strings||[];
+  const rows=Math.min(16,Math.max(1,names.length,(used.at(-1)??-1)+1));
+  const unnamed=used.filter(n=>!String(names[n]||'').trim());
+  box.replaceChildren(el('h4',{text:'Effect names'}),
+   el('small',{class:'hint',text:'Name each effect, then give it its name in the script with e1:SetDescription(aux.Stringid(id,0)) for the first name, aux.Stringid(id,1) for the second... The game shows the name on the effect\'s Activate button and when it asks which effect to use. Without one it can only say "Activate effect".'}));
+  for(let n=0;n<rows;n++){
+   const input=el('input',{type:'text',maxlength:'256',placeholder:n===0?'Draw 1 card':'',value:names[n]||'','aria-label':`Effect name ${n+1}`});
+   input.addEventListener('change',()=>{setEffectName(card,n,input.value);changed();draw()});
+   box.append(el('label',{class:'row'},el('code',{text:`aux.Stringid(id,${n})`}),input));
+  }
+  if(rows<16)box.append(el('button',{type:'button',onclick:()=>{setEffectName(card,rows,'…');changed();draw()}},icon('plus'),el('span',{text:'Add an effect name'})));
+  if(unnamed.length)box.append(el('small',{class:'warn-text',text:`The script uses ${unnamed.map(n=>`aux.Stringid(id,${n})`).join(', ')} with no name here: the game shows a generic text for ${unnamed.length>1?'them':'it'}.`}));
+ };
+ draw();
+ return box;
+}
+
 function effectBox(card,rerender){
  const id=card.id,script=id?scriptPath(id):null,hasScript=!!(script&&project.text[script]);
  const mode=hasScript||luaChosen.has(card)?'lua':'blocks';
@@ -472,7 +511,15 @@ function effectBox(card,rerender){
     project.text[script]=editableBlockScript(card);delete card.effects;
     toast('The blocks are now a Lua script.',{level:'ok',action:{label:'Undo',icon:'undo',run:()=>{card.effects=old.effects;if(old.desc===undefined)delete card.desc;else card.desc=old.desc;
      if(old.script===undefined)delete project.text[script];else project.text[script]=old.script;luaChosen.delete(card);changed();rerender()}}})}
-   luaChosen.add(card);project.text[script]??=LUA_TEMPLATE(id,card.name);
+   // An imported real card starts from its official script, not the example: the example (draw 1 card when Normal
+   // Summoned) replaced the card's own effect, so imported Ritual Monsters became "bricks with no effect" (Kageaki on
+   // Discord, Dec 12, Mitsurugi). Offline, the box stays empty and the card keeps its official script in the game.
+   if(project.text[script]===undefined&&isRealCard(id)&&!card.effects?.length){
+    const text=await officialScript(id);
+    if(text)project.text[script]=text;
+    else toast('Its official script could not be loaded (no internet, or EDOPro has no script for this ID). It keeps its official script in the game until you write one here.',{level:'warning',seconds:10});
+   }
+   luaChosen.add(card);if(!isRealCard(id))project.text[script]??=LUA_TEMPLATE(id,card.name);
   }else{
    if(hasScript&&project.text[script].trim()&&project.text[script]!==LUA_TEMPLATE(id,card.name)){const ok=await ask({title:'Use blocks instead?',icon:'blocks',text:`The Lua script ${script} is deleted (you can undo).`,buttons:[{label:'Use blocks',value:true,kind:'primary'},{label:'Keep the script',value:false}]});if(!ok)return;
     const old=project.text[script];toast('Deleted the script.',{action:{label:'Undo',icon:'undo',run:()=>{project.text[script]=old;changed();rerender()}}})}
@@ -496,7 +543,7 @@ function effectBox(card,rerender){
     official?el('button',{type:'button',title:'Load the card\'s official EDOPro script into the Lua editor',onclick:()=>editOfficial(card,rerender)},icon('code'),el('span',{text:'Edit its Lua…'})):null),
    startFrom(card,rerender),
    el('small',{class:'hint',text:'Leave the card text empty and the game writes it from the blocks, in every language.'}));
- }else box.append(luaHelp(script,id,card.name,rerender,'An EDOPro card script: the whole effect is this one file; paste it or open a .lua file.'),codeEditor(script,{template:LUA_TEMPLATE(id,card.name)}));
+ }else box.append(luaHelp(script,id,card.name,rerender,'An EDOPro card script: the whole effect is this one file; paste it or open a .lua file.'),codeEditor(script,{template:LUA_TEMPLATE(id,card.name)}),effectNames(card,script));
  return box;
 }
 // An imported real card's official script copied into the mod, to edit it in the Lua box (user, Dec 12: "if players

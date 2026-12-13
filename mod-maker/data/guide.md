@@ -39,7 +39,8 @@ game starts (see [README.md](README.md) for where it is). Everything below is op
 - `separateSave`: `true` suggests a separate save. Players choose when they turn on a mod that changes the game (Mods
   window: "A separate save" or "My normal save", and "Change save…" later); this sets which button is suggested. A
   separate save never touches the normal save, and each set of mods on separate saves has its own.
-- `loadAfter`: ids of mods this one must load after (it wins over them). `requires`: mods that must be on too.
+- `loadAfter`: ids of mods this one must load after (it wins over them). `requires` (the Mod Maker's "Required mods"):
+  mods that must be on too. Turning this mod on in the Mods window turns them on as well, and they load before it.
 - `options` (up to 20): settings players change with the Mod Manager's "Options…" button. Each has an `id` (lowercase
   letters, digits and `_`), a `label`, a `type` (`bool`, `choice` with its `choices`, or `number` with `min` and
   `max`), a `default` and an optional `hint`. Entries that break these rules are dropped. New values apply after a
@@ -146,6 +147,11 @@ renamable folders); the game ignores it.
   `cards/scripts/` would make players trust the mod). The Mod Maker's **Add cards** window does all of this from a
   pasted list of IDs, names or a `.ydk`: it fills the card from EDOPro's database, fetches its picture from EDOPro's
   picture server and, for the very few cards the game has no script for, the script from Project Ignis's CardScripts.
+- **Packs from `.ydk` files:** the Packs page's **Make packs from .ydk files** button makes a pack of each `.ydk`
+  (or puts its cards in one of the mod's or the game's packs). Cards the game or the mod has are used as they are;
+  cards only EDOPro has are added to the mod as **Add cards** adds them. A `.ydk` has no rarities: by default its Main
+  Deck cards are Common and its Extra and Side Deck cards Rare, so put a pack's rare cards under `!side`. It then lists
+  the cards it added and the ones it could not find.
 - **Export for EDOPro:** the Maker's **Export the cards for EDOPro** button writes the mod's own cards (201,000,000 to
   299,999,999) as an EDOPro card pack to unzip in an EDOPro folder: `expansions/<mod>.cdb`, `expansions/pics/` and
   `expansions/script/` (cards made from blocks load `randomizer.lua`, which comes with them).
@@ -1616,7 +1622,9 @@ end
   check, then paying.
 - **Once per turn:** `SetCountLimit(1)` is once per turn for this copy; `SetCountLimit(1,id)` is "You can only use
   this effect of ... once per turn" (all copies). `aux.Stringid(id,0)` is the effect's label in the menus: the
-  first of the card's `strings` in `cards/cards.json` (`"strings": ["Add a WIND monster"]`).
+  first of the card's `strings` in `cards/cards.json` (`"strings": ["Add a WIND monster"]`), written in the Mod Maker
+  under the script (Effect names). A card with several effects needs one per effect, or every Activate button and the
+  window that asks which effect to use can only say "Activate effect".
 - **Archetypes:** `c:IsSetCard(code)`. EDOPro's codes are the `!setname` lines of its `strings.conf`; the codes of
   a mod's own archetypes are listed in the README of the Mod Maker's "Export the cards for EDOPro".
 - **Duel rules that belong to no card** (`relics/<key>.lua`, `curses/<key>.lua`, `code/lua/*.lua`) use
@@ -1790,8 +1798,8 @@ at a time: its pictures, sounds and other non-text files go straight to the devi
 screen shows them, so a large mod starts as fast as a small one and does not fill the phone's memory. ZIP64 archives
 (what ZIP tools write past 65,535 files or 4 GB) are read too. Tips for large mods:
 
-- Install them from the Mods window ("Install a mod…" or a GitHub link); the Android mods folder only takes ZIPs
-  up to 64 MB.
+- Install them from the Mods window ("Install a mod…" or a GitHub link) or the Android mods folder (up to 2 GB; a
+  large one is ready at the next start). The Windows and Linux apps' mods folder only takes ZIPs up to 64 MB.
 - Card pictures go in `assets/cards/<id>.jpg` (or `cards/art/<id>.jpg`), JPG or WebP, about 30-60 KB each.
 - Keep text in a few large files (cards/cards.json, i18n/*.json) rather than thousands of small ones; text is read
   into memory at every start.
@@ -1807,7 +1815,10 @@ screen shows them, so a large mod starts as fast as a small one and does not fil
   touch the normal save.
 - Online rooms (Tag, Draft, Ultimate Collector) only pair players with exactly the same mods, files and option values
   (cpu.json and deck-rules.json included).
-- Only global stats are uploaded; replays, behaviour reports, cloud backup and achievement sync stay on the device.
+- Global stats and cloud save are uploaded; replays, behaviour reports and achievement sync stay on the device.
+  Cloud save keeps a separate modded copy on the same code (one for mods on the normal save, one for each set of
+  mods on their own save), marked with the mods' names. It never changes the normal cloud save, and Restore from code
+  finds it only while the same mods are on. A Mod Maker test uploads nothing.
   Results that name a duelist, an opponent or a relic (Character, CPU and relic stats) are uploaded only while every
   mod on is "looks only": made of `mod.json`, its icon, `changes.json`, notes (`.md`, `.txt`), `cards/art/`,
   `assets/`, `sound/`, `textures/`, `ui/`, `i18n/`, `sleeves.json`, `music.json`, `lines.json` and `looks.json`, with
