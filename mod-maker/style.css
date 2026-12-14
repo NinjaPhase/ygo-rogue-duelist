@@ -113,6 +113,8 @@ details.code-field>summary{cursor:pointer;display:flex;align-items:center;gap:8p
 .studio-list{display:grid;gap:8px;position:sticky;top:62px;max-height:calc(100vh - 80px);overflow:auto;padding-right:2px}
 .card-list{display:grid;gap:4px}.card-list-head{display:flex;align-items:center;gap:6px;color:var(--accent);margin-top:6px;font-size:13px}.card-list-head .count{margin-left:auto}
 .card-row{justify-content:flex-start;text-align:left;background:transparent;border-color:transparent;padding:4px 6px;gap:8px}.card-row.active{background:#183f50;border-color:var(--line)}
+/* Cards tab "Find a card" hides rows with [hidden]; button{display:inline-flex} kept them showing (Discord Dec 13: "card search doesn't work"). */
+.card-row[hidden]{display:none}
 .card-row-icon{position:relative;width:34px;height:34px;border-radius:5px;flex:none;display:grid;place-items:center;background:#0a151c;overflow:hidden}
 .card-row-art{width:100%;height:100%;object-fit:cover}
 .card-row-icon .card-badge{width:18px;height:26px;object-fit:contain}
@@ -395,3 +397,22 @@ dialog.texts-preview h3{margin:0 0 10px;font-size:16px}dialog.texts-preview p{ma
 .tp-face{position:absolute;left:10px;top:14px;width:44px;height:44px;border-radius:50%;background:#2c4a57;border:2px solid var(--accent2)}
 .tp-bubble{position:absolute;left:66px;top:16px;max-width:calc(100% - 80px);padding:6px 10px;border-radius:12px;background:#e8f3f7;color:#0b1820;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row-end{display:flex;justify-content:flex-end}
+/* Run timeline page (pages/timeline.js): the run at a glance. Duels filled, bosses pastel blue, the screens between
+   duels (choices, shops, packs, events, menus) outlined, events and menus dashed. */
+.timeline-strip{display:flex;flex-wrap:wrap;gap:5px}
+.timeline-chip.boss{background:#bcdff6;color:#0b1a2a;font-weight:600}
+.timeline-chip.timeline-event,.timeline-chip.timeline-menu{background:transparent;border:1px dashed #bcdff688;color:#bcdff6}
+.timeline-chip.timeline-choose,.timeline-chip.timeline-shop,.timeline-chip.timeline-packs{background:transparent;border:1px solid #bcdff655;color:#d8ecfa}
+/* "New folder" beside the card search, folders cards are dragged onto (folders.js), and the right-click card window
+   (card-peek.js), Dec 13. */
+.card-list-head .new-folder{margin-left:4px;padding:2px 8px;font-size:12px;white-space:nowrap}.card-list-head .new-folder .icon{width:15px;height:15px}
+.card-row[draggable=true]{cursor:grab}.card-row.dragging{opacity:.45}
+details.folder>summary.drop-here,.card-list-head.drop-here{background:#bcdff622;outline:1px dashed #bcdff6;border-radius:6px}
+details.folder:not(:has(.folder-rows>[data-find]))>summary{opacity:.75;font-style:italic}
+.card-peek{position:fixed;z-index:200;display:flex;gap:12px;width:min(460px,calc(100vw - 16px));max-height:min(380px,calc(100vh - 16px));padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #000b;outline:none}
+.card-peek .peek-art{width:132px;height:192px;object-fit:cover;border-radius:6px;flex:none}
+.card-peek .peek-body{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.card-peek .peek-name{font-size:16px;color:var(--text)}.card-peek .peek-stats{color:var(--accent)}
+.card-peek .peek-text{margin:6px 0 0;white-space:pre-line;font-size:13px;line-height:1.45;overflow:auto;flex:1;min-height:0}
+.card-peek .peek-from{margin-top:4px;font-size:11px}
+[data-card-id]{-webkit-touch-callout:none}

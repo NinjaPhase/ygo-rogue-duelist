@@ -2,6 +2,7 @@
 // docs/modding/MODDING.md in the game. Pictures, sounds and code sit on the thing they belong to.
 import {project,followKey,renameDeck,deckUsers} from './store.js';
 import {el} from './form.js';
+import {peekable} from './card-peek.js';
 import {folderField} from './folders.js';
 import {assetURL,moveAsset} from './assets.js';
 import {cardPicker} from './card-picker.js';
@@ -17,6 +18,7 @@ import {cosmeticEditors,COSMETIC_PAGES} from './pages/cosmetics.js';
 import {RANDOMIZER_PAGES,setRandomizerChange} from './randomizer-editor.js';
 import {eventsPlus} from './pages/events-plus.js';
 import {modesEditor,modeOptions} from './pages/modes.js';
+import {timelineEditor,timelineOptions} from './pages/timeline.js';
 import {starterDeckFields} from './pages/starter-decks.js';
 import {updateFields} from './pages/mod-updates.js';
 import {deckRulesEditor,packShopFields,relicShopFields,unlockField,achievementUnlocksField,setDeckShopChange} from './deck-shop-editor.js';
@@ -123,11 +125,13 @@ const CONDITIONS=[
  // The picked duelist's own loadout names, as the weights rules show them (UX pass, Dec 10).
  {key:'loadout',label:'Loadout',type:'select',numeric:true,options:o=>loadoutOptions(o.character)},
  range('challenge_level','Challenge Level','Same number twice for one level.'),
- range('duel','Duel number (1-9)'),
+ range('duel','Duel number (1-9, more with a run timeline)'),
  {key:'boss',label:'Boss duel',type:'custom',narrow:true,render:obj=>{const s=el('select',{},el('option',{value:'',text:'—'}),el('option',{value:'true',text:'Only boss duels'}),el('option',{value:'false',text:'Never boss duels'}));s.value=obj.boss===undefined?'':String(obj.boss);s.onchange=()=>{if(s.value==='')delete obj.boss;else obj.boss=s.value==='true';changed()};return el('div',{class:'field'},el('label',{text:'Boss duel'}),s)}},
  {key:'relic',label:'Only if the player owns this relic',type:'select',options:relics},
  ...PLUS.conditions,
  {key:'mode',label:'Mode',type:'select',options:modeOptions},
+ // The run timeline the run plays (timeline.json, pages/timeline.js).
+ {key:'timeline',label:'Run timeline',type:'select',options:timelineOptions},
  {key:'chance',label:'Chance (0-1)',type:'number',min:0,max:1,step:0.05},
 ];
 let formOf=null;
@@ -336,7 +340,7 @@ export const CHANGE_FIELDS=(base,id,{onArt}={})=>[
  {key:'defense',label:'DEF (text)',type:'number',placeholder:base.defense??'',show:()=>MONSTER_TYPES.includes(base.type)},
  {...cardArt(id),show:()=>!artSourcePath(id)&&!artOnly(id)},
  cardArtOnly(id,onArt),
- {key:'desc',label:'Text',type:'textarea',rows:4,placeholder:base.desc||''},
+ {key:'desc',label:'Card text',type:'textarea',rows:6,base:base.desc||'',placeholder:base.desc||'',hint:'Starts as the game\'s text: edit it here. Empty it to go back to the game\'s text.'},
  {key:'data',label:'What duels use (EDOPro data)',type:'json',hint:'Change it with the text and stats, e.g. {"attack": 500, "defense": 400, "level": 4}.'}];
 export function nextCardId(){const used=new Set((mine('cards/cards.json').add||[]).map(c=>Number(c.id)));let id=201000001;while(used.has(id))id++;return id}
 
@@ -637,7 +641,7 @@ function deckEditor(name,rerender,base=null){
    const card=el('input',{type:'text',list:'dl-cards',value:cardLabel(id),'aria-label':'Card'}),copies=el('input',{type:'number',min:1,max:3,value:n,'aria-label':'Copies'});
    card.onchange=()=>{const next=cardId(card.value);if(!next){card.value=cardLabel(id);return}deck[key]=deck[key].map(x=>x===id?next:x);save();rerender()};
    copies.onchange=()=>{const k=Math.max(1,Math.min(3,Number(copies.value)||1));deck[key]=deck[key].filter(x=>x!==id);const at=deck[key].length;deck[key].push(...Array(k).fill(id));save();rerender()};
-   box.append(el('div',{class:'deck-row'},card,copies,el('button',{type:'button',class:'danger',title:'Take it out',onclick:()=>{deck[key]=deck[key].filter(x=>x!==id);save();rerender()}},'✕')));
+   box.append(peekable(el('div',{class:'deck-row'},card,copies,el('button',{type:'button',class:'danger',title:'Take it out',onclick:()=>{deck[key]=deck[key].filter(x=>x!==id);save();rerender()}},'✕')),id));
   }
   const pick=el('input',{type:'text',list:'dl-cards',placeholder:'Add a card: name or ID','aria-label':'Add a card'});
   const add=()=>{const id=cardId(pick.value);if(!id)return;deck[key].push(id);save();rerender()};pick.onkeydown=e=>{if(e.key==='Enter')add()};pick.onchange=add;
@@ -881,6 +885,8 @@ export const EDITORS=[
    {key:'rules',label:'Rules from this level up',type:'list',itemLabel:'Rule',addLabel:'Add a rule',make:()=>({when:'duel_start',if:{},do:{}}),fields:RULE,title:r=>WHEN.find(w=>w[0]===r.when)?.[1]||'Rule'}]}]},
  // Easy / Endless tuning and new modes (modes.json; pages/modes.js), 2026-12-09.
  modesEditor({RULE,WHEN,levelBlocks,changed:()=>changed()}),
+ // Run timelines (timeline.json; pages/timeline.js), 2026-12-13: the run's duels, bosses, opponents, decks and stops.
+ timelineEditor({group,doFields,WHEN,opponents,packs,relics,shopCategoryOptions,deckOptions,fillField,ACTION,actionTitle,actionIcon,changed:()=>changed()}),
  {id:'achievements',title:'Achievements',icon:'trophy',file:'achievements.json',fields:[
   {key:'add',label:'New achievements',icon:'trophy',type:'list',itemLabel:'Achievement',addLabel:'Add an achievement',itemIcon:'trophy',thumb:a=>a.image?thumbOf('assets/'+a.image):null,fields:[
    {key:'name',label:'Name',type:'text'},{key:'id',label:'ID',type:'text',after:(a,old)=>{if(a.id){followed(followKey(old||a.name,a.id,{skip:a}));changed()}}},{key:'description',label:'Description',type:'text',wide:true},
@@ -932,7 +938,7 @@ export const CATEGORIES=[
  {title:'Cards & packs',pages:['cards','packs','shop','starters','deckrules']},
  {title:'Duelists',pages:['duelists','opponents',{id:'decks',title:'Deck builder',icon:'deck'}]},
  {title:'Relics',pages:['relics','curses','weights']},
- {title:'Runs & rules',pages:['run','modes','bosses','levels','achievements','feats']},
+ {title:'Runs & rules',pages:['run','timeline','modes','bosses','levels','achievements','feats']},
  {title:'Randomizer',pages:RANDOMIZER_PAGES.map(p=>p.id)},
  {title:'Screens & events',pages:['events','menus','layout']},
  {title:'Looks & sound',pages:COSMETIC_PAGES},

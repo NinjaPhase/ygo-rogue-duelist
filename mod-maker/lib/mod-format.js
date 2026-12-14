@@ -1,6 +1,7 @@
 // Mod format (docs/modding/DESIGN.md, 2026-12-01): the manifest, code detection and the one merge rule every mod JSON
 // file uses. Pure functions: the loader, the Mod Manager and tests share them.
 import {cleanOptions,cleanVariables} from './mod-options.js';
+import {knownHash} from './mod-zip.js';
 export const FORMAT=1;
 const ID=/^[a-z0-9][a-z0-9_-]{1,39}$/;
 // Any of these is code that runs with the game's own rights, so the player is asked to trust the mod first.
@@ -16,7 +17,7 @@ export function checkManifest(m){
  if(m.format!==undefined&&m.format>FORMAT)throw Error('This mod needs a newer version of the game.');
  if(!ID.test(String(m.id||'')))throw Error('mod.json needs an "id" of 2-40 lowercase letters, digits, "-" or "_".');
  if(typeof m.name!=='string'||!m.name.trim())throw Error('mod.json needs a "name".');
- const clean={format:FORMAT,id:m.id,name:m.name.trim().slice(0,60),version:String(m.version||'1.0.0').slice(0,20),author:String(m.author||'').slice(0,60),description:String(m.description||'').slice(0,600),game:String(m.game||'').slice(0,20),separateSave:m.separateSave===true,requires:[],loadAfter:[],icon:typeof m.icon==='string'?m.icon:''};
+ const clean={format:FORMAT,id:String(m.id),name:m.name.trim().slice(0,60),version:String(m.version||'1.0.0').slice(0,20),author:String(m.author||'').slice(0,60),description:String(m.description||'').slice(0,600),game:String(m.game||'').slice(0,20),separateSave:m.separateSave===true,requires:[],loadAfter:[],icon:typeof m.icon==='string'?m.icon:''};
  for(const key of ['requires','loadAfter'])clean[key]=(Array.isArray(m[key])?m[key]:[]).filter(x=>ID.test(String(x))).slice(0,50);
  // Options the player sets in the Mod Manager (mod-options.js, 2026-12-09).
  const options=cleanOptions(m.options);if(options.length)clean.options=options;
@@ -57,6 +58,8 @@ export async function modHash(files){
 // SHA-256 of bytes or a Blob, as hex. A Blob over 16 MB is read 4 MB at a time through sha256Stream, so a large mod or
 // download is never held in memory whole.
 export async function sha256Hex(value){
+ // Hashed while its ZIP was read (mod-zip.js knownHash, Dec 13): not read back from storage.
+ const known=knownHash(value);if(known)return known;
  if(!isBlob(value))return hex(await crypto.subtle.digest('SHA-256',value));
  if(value.size<=16777216)return hex(await crypto.subtle.digest('SHA-256',await value.arrayBuffer()));
  const h=sha256Stream();for(let at=0;at<value.size;at+=4194304)h.update(new Uint8Array(await value.slice(at,at+4194304).arrayBuffer()));
@@ -176,6 +179,8 @@ export function describeMod(files){
  const deckRules=readJSON(files,'deck-rules.json');if(deckRules)out.push(join('deck rules',count(Object.keys(deckRules.banlists||{}).length,'banlist','banlists')));
  const achievements=readJSON(files,'achievements.json');if(achievements)out.push(count((achievements.add||[]).length,'new achievement','new achievements'));
  const modes=readJSON(files,'modes.json');if(modes)out.push(join(count((modes.modes||[]).length,'new mode','new modes'),modes.easy?'Easy mode changes':'0 ',modes.endless?'Endless Mode changes':'0 ')||'modes');
+ // Run timelines (timeline.json, 2026-12-13): "2 run timelines (12 and 5 duels)".
+ const timeline=readJSON(files,'timeline.json');if(timeline){const t=(timeline.timelines||[]).filter(x=>x&&typeof x==='object'),duels=t.map(x=>(x.stops||[]).filter(s=>s&&(s.type||'duel')==='duel').length);out.push(t.length?`${count(t.length,'run timeline','run timelines')} (${duels.join(' and ')} duels)`:'run timeline')}
  const events=readJSON(files,'events.json');if(events)out.push(join(count((events.events||[]).length,'event','events'),count((events.emotes||[]).length,'emote','emotes'))||'events');
  const cpu=readJSON(files,'cpu.json');if(cpu)out.push(join(count(Object.keys(cpu.cards||{}).length,'CPU hint','CPU hints'),count((cpu.combos||[]).length,'CPU combo','CPU combos'))||'CPU hints');
  const menus=readJSON(files,'menus.json');if(menus)out.push(join(count(Object.keys(menus.menus||{}).filter(k=>!k.startsWith('_')).length,'menu','menus'),count((menus.main||[]).length,'main-menu entry','main-menu entries'))||'menus');
