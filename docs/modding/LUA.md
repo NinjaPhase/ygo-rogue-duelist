@@ -85,7 +85,8 @@ end
   under the script (Effect names). A card with several effects needs one per effect, or every Activate button and the
   window that asks which effect to use can only say "Activate effect".
 - **Archetypes:** `c:IsSetCard(code)`. EDOPro's codes are the `!setname` lines of its `strings.conf`; the codes of
-  a mod's own archetypes are listed in the README of the Mod Maker's "Export the cards for EDOPro".
+  a mod's own archetypes are listed in the README of the Mod Maker's "Export the cards for EDOPro". A script that
+  checks a mod's own archetype should use a code the mod gives it (see **An archetype's set code** under Cards).
 - **Duel rules that belong to no card** (`relics/<key>.lua`, `curses/<key>.lua`, `code/lua/*.lua`) use
   `Effect.GlobalEffect()` and `Duel.RegisterEffect(e, player)`; the player is 0 and the opponent 1.
 - **Testing:** "Test in a duel…" on the card in the Mod Maker plays it at once. "Test in game" sends script errors
@@ -111,6 +112,14 @@ Each relic's script runs in its own `do ... end`, so its `local` variables are i
 - `Relic.Flash()`: the relic's icon in the relic bar flashes, as a game relic's does when it acts. A mod relic also
   shows its picture each time (at most once a second), as `Relic.Show()` does.
 - `Relic.key`: the relic's key.
+- `Relic.Forecast(function(c, how) return atk, def end)`: what the relic will give `c` once it is Summoned, for a boost
+  your code gives at Summon time (`tc:RegisterEffect` when a monster is Summoned). The game cannot see such a boost
+  before it happens, so a card in the hand shows it in its "On the field" ATK/DEF only through this. `how` is how the
+  card would be Summoned: `"normal"`, `"tribute"` (Level 5 or higher in the hand), `"special"` (GY, banished, Extra
+  Deck), `"fusion"`, `"ritual"` or `"flip"` (a Set monster). Return nothing when it gives that card nothing. Optional;
+  a curse's script has `Curse.Forecast` the same way. Relics made of blocks ("When your ... monster is Summoned: it
+  gains N ATK") write theirs by themselves, also for "once per turn" and conditions; not those behind a chance, coin
+  or die.
 - `Duel.Draw`, `Duel.Recover`, `Duel.Damage`, `Duel.SendtoHand`, `Duel.SetLP` and `Duel.NegateEffect` in a relic's
   script flash it by themselves.
 - Never write a relic hint number yourself (`Duel.Hint(HINT_MESSAGE,0,1800000165)`): the number is a relic's place in
@@ -148,6 +157,38 @@ e:SetOperation(function(e)
 end)
 Duel.RegisterEffect(e,0)
 ```
+
+ATK and DEF changes show in the monster's window by themselves. When the player taps a monster on the field, the
+window under its ATK/DEF lists what changes them, each with its picture and amount. Every `EFFECT_UPDATE_ATTACK` and
+`EFFECT_UPDATE_DEFENSE` your relic's script (or its blocks) makes is listed there under the relic's icon, with the amount
+the duel gives that monster right now: the game asks the duel engine which of the relic's effects apply to it (target
+range, target function, condition), so nothing else needs writing. Effects made with `Effect.GlobalEffect()`,
+`Effect.CreateEffect(c)` and `e:Clone()` all count, also those a relic puts on a monster later (`tc:RegisterEffect(x)`
+when it is Summoned); several relics each get their own icon. Curses from mods (`curses/<key>.lua`, blocks) show under
+the curse's icon the same way. Effects that set the stat to a value (`EFFECT_SET_ATTACK`, `EFFECT_SET_ATTACK_FINAL`,
+`EFFECT_SET_BASE_ATTACK` and their DEF ones) show the value they set ("ATK → 2000"). A monster in your hand, GY, Deck or
+Extra Deck, or Set, also shows its "On the field" ATK/DEF with your relic's field effects added: the game asks each
+effect's range, condition, target and value as if the card were face-up in Attack Position in your Monster Zone, so a
+target that checks `c:IsFaceup()` counts there too, and so do values set (the final one is the stat). A boost the
+relic's code gives when the monster is Summoned comes in only through `Relic.Forecast` (above). A relic whose "Crew
+Member" monsters gain 400 ATK (`0xa42` is the set code the mod gives "Crew Member", see **An archetype's set code**
+under Cards; a made code is in the README of the Mod Maker's "Export the cards for EDOPro"):
+
+```lua
+-- "Crew Member" monsters you control gain 400 ATK. The window of each shows this relic's icon with +400 ATK.
+local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD)
+e:SetCode(EFFECT_UPDATE_ATTACK)
+e:SetTargetRange(LOCATION_MZONE,0)
+e:SetTarget(function(e,c) return c:IsSetCard(0xa42) end)
+e:SetValue(400)
+Duel.RegisterEffect(e,0)
+```
+
+The block `{"when": {"k": "always"}, "do": [{"k": "boost_atk", "monster": "set:Crew Member", "n": 400}]}` does the
+same with no code (in the Mod Maker: "Build the effect from blocks…" on the relic, "always", then the ATK block with the
+archetype picked by name), and shows in the window the same way. The game's effect kind `archetype_atk` is something else: 400 ATK for each face-up monster of the
+archetype on the field (Ojama Gang, the archetype relics), so 3 of them gain 1,200 each.
 
 Once per duel, during your Standby Phase, choose a card from your Deck:
 

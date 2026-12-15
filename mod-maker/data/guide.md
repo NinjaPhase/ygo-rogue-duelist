@@ -207,6 +207,17 @@ renamable folders); the game ignores it.
   Cards that search like "E - Emergency Call": the `search_sel` block ("add {n} {filter} from your {zone} to your
   hand") with an archetype in `setcode` searches that archetype, a mod's own included; the `search_named` block ("Search
   by card name") searches the cards it names (`names` or `codes`).
+- **An archetype's set code:** made from its name unless the mod gives one. With no code: in the Mod Maker, Archetypes
+  → "New archetype…" on a card has a "Set code" box (the same dialog with an archetype the mod already has changes its
+  code). In `cards/cards.json`: `"archetypes": [{"name": "Crew Member", "code": "0xa42"}]` (a number or `"0x..."`; plain
+  names and `{name, code}` mix in the list). Give one when your Lua scripts use the code (`c:IsSetCard(0xa42)`), so it
+  never depends on the name, or when the Mod Manager says two archetypes share one: two different names on one code
+  (made or given, in one mod or across mods) would be one archetype in the duel, so the Mod Manager lists each clash
+  with both mods. `0xa00` to `0xfff` is free of EDOPro's archetypes; EDOPro's own codes are refused (`0x3b` is
+  "Red-Eyes"), and a new sub-archetype of one (`0x103b`) is fine. Every mod that uses the name gets the given code: two
+  mods' "Crew Member" stay one archetype. A name given two codes keeps the first mod's. Relic blocks (`set:Crew
+  Member`) and Fusion materials by archetype follow the code by themselves; card effect blocks save the code, and the
+  Mod Maker moves them to the new one when the dialog changes it (Lua scripts are yours to change).
 - **Art:** `cards/art/<id>.jpg` (or `.png`; EDOPro's `pics/<id>.jpg` works too). The same path also replaces an official card's picture (the whole card).
   To change only an official card's artwork, the Mod Maker's "Only the artwork" on a changed game card puts your
   picture into the card's own art box and saves the result there; its name, frame and text stay official.
@@ -580,6 +591,8 @@ Example: `examples/roster-sample`.
   same; Challenge LVL -1 starts with none; `starting_relic` may also be a list, its first is the starting relic), `cards` (the
   signature cards every run starts with, by name; a name no card has is left out and shown as a problem), `race`, `attribute`, `theme`, `bonus` and `loadout_name` are the
   same fields the game's own duelists have.
+- Optional `starter_core` adds guaranteed cards by name after the signature cards. A loadout can provide its own
+  list or use `[]` to clear an inherited list. The core follows the same starting pool and Deck rules as signature cards.
 - A new duelist is unlocked from the start, unless it has `"unlock": {"metric": "won_as:0", "target": 1,
   "description": "Win a run with Yami Yugi"}` or `"unlock": {"achievement": "<id>"}` (see "Unlocks" under
   Achievements). `"playable": false` keeps it off the roster.
@@ -587,12 +600,12 @@ Example: `examples/roster-sample`.
   `"pack"` gives one a new character pack: their shop offers it, and it takes the old pack's places in every
   loadout's starting packs. `"loadouts": {"0": {...}, "1": {...}}` changes a loadout (0 the main one, 1 the second):
   its `name`, `starting_relic`, `more_starting_relics`, `starting_packs` (a whole list) or `supporting_packs` (the 2 after the character
-  pack), `cards` and `background_card`. `"hide_loadouts": [1, 2, 3]` takes loadouts away (1 the second, 2 and 3 the
+  pack), `cards`, `starter_core` and `background_card`. `"hide_loadouts": [1, 2, 3]` takes loadouts away (1 the second, 2 and 3 the
   extra ones); the main loadout always stays.
 - **loadouts** gives any duelist (by id or key) loadouts 3 and 4: a character has at most 4 (main, alternate and
   two more). Each needs a `name`; `starting_relic`, `more_starting_relics` (a loadout with its own `starting_relic`
   keeps only its own), `supporting_packs` (the 2 packs after the character pack),
-  `starting_packs`, `cards` and `background` replace the main loadout's. `unlock_level` is the Challenge Level to
+  `starting_packs`, `cards`, `starter_core` and `background` replace the main loadout's. `unlock_level` is the Challenge Level to
   beat with that duelist first (0 = open from the start; default 2). An `unlock` (see "Unlocks" under Achievements)
   locks the loadout behind an achievement instead.
 - **roster**: `order` puts duelists first on the character screen (ids or keys), `hide` takes duelists off it (not
@@ -618,6 +631,8 @@ Example: `examples/relic-sample`.
 ```
 
 - **key**: 2-40 lowercase letters, digits or `_`, not a key the game already uses. Mod relics come after the game's.
+- **art**: a picture in `assets/relics/` (square), or a card's name to use that card's art. Without one, a picture at
+  `assets/relics/<key>.png` (any image type) is used, else Time Wizard's art as a placeholder.
 - **Effects without code:** `effect` is one of the game's effect kinds, with your own `amount` and `filter` (a monster
   Type or Attribute; Types joined with `/`). Examples: `atk`, `def`, `both` (ATK/DEF for your monsters), `normal`
   (Normal Monsters), `tribute` (Level 5+), `small` (Level 3 or lower), `pierce`, `empty_hand`, `solo`, `standby`
@@ -787,7 +802,8 @@ Example: `examples/relic-sample`.
 - **Effects with code:** `relics/<key>.lua` runs in every duel while the player owns the relic (the player is
   player 0). Lua is code: players are asked to trust the mod. Give a `description`. `Relic.Show()` (its picture over
   the field) and `Relic.Flash()` (its icon flashes) show the player when it acts; examples and the moments that work
-  are in "Writing Lua relic scripts" in this guide.
+  are in "Writing Lua relic scripts" in this guide. Its ATK/DEF changes show in a monster's window under the relic's
+  icon with no extra code (see that section).
 - **Outside duels with code:** `relics/<key>.py` (Python, so players are asked to trust the mod). Every function is
   optional:
 
@@ -1743,7 +1759,8 @@ end
   under the script (Effect names). A card with several effects needs one per effect, or every Activate button and the
   window that asks which effect to use can only say "Activate effect".
 - **Archetypes:** `c:IsSetCard(code)`. EDOPro's codes are the `!setname` lines of its `strings.conf`; the codes of
-  a mod's own archetypes are listed in the README of the Mod Maker's "Export the cards for EDOPro".
+  a mod's own archetypes are listed in the README of the Mod Maker's "Export the cards for EDOPro". A script that
+  checks a mod's own archetype should use a code the mod gives it (see **An archetype's set code** under Cards).
 - **Duel rules that belong to no card** (`relics/<key>.lua`, `curses/<key>.lua`, `code/lua/*.lua`) use
   `Effect.GlobalEffect()` and `Duel.RegisterEffect(e, player)`; the player is 0 and the opponent 1.
 - **Testing:** "Test in a duel…" on the card in the Mod Maker plays it at once. "Test in game" sends script errors
@@ -1769,6 +1786,14 @@ Each relic's script runs in its own `do ... end`, so its `local` variables are i
 - `Relic.Flash()`: the relic's icon in the relic bar flashes, as a game relic's does when it acts. A mod relic also
   shows its picture each time (at most once a second), as `Relic.Show()` does.
 - `Relic.key`: the relic's key.
+- `Relic.Forecast(function(c, how) return atk, def end)`: what the relic will give `c` once it is Summoned, for a boost
+  your code gives at Summon time (`tc:RegisterEffect` when a monster is Summoned). The game cannot see such a boost
+  before it happens, so a card in the hand shows it in its "On the field" ATK/DEF only through this. `how` is how the
+  card would be Summoned: `"normal"`, `"tribute"` (Level 5 or higher in the hand), `"special"` (GY, banished, Extra
+  Deck), `"fusion"`, `"ritual"` or `"flip"` (a Set monster). Return nothing when it gives that card nothing. Optional;
+  a curse's script has `Curse.Forecast` the same way. Relics made of blocks ("When your ... monster is Summoned: it
+  gains N ATK") write theirs by themselves, also for "once per turn" and conditions; not those behind a chance, coin
+  or die.
 - `Duel.Draw`, `Duel.Recover`, `Duel.Damage`, `Duel.SendtoHand`, `Duel.SetLP` and `Duel.NegateEffect` in a relic's
   script flash it by themselves.
 - Never write a relic hint number yourself (`Duel.Hint(HINT_MESSAGE,0,1800000165)`): the number is a relic's place in
@@ -1806,6 +1831,38 @@ e:SetOperation(function(e)
 end)
 Duel.RegisterEffect(e,0)
 ```
+
+ATK and DEF changes show in the monster's window by themselves. When the player taps a monster on the field, the
+window under its ATK/DEF lists what changes them, each with its picture and amount. Every `EFFECT_UPDATE_ATTACK` and
+`EFFECT_UPDATE_DEFENSE` your relic's script (or its blocks) makes is listed there under the relic's icon, with the amount
+the duel gives that monster right now: the game asks the duel engine which of the relic's effects apply to it (target
+range, target function, condition), so nothing else needs writing. Effects made with `Effect.GlobalEffect()`,
+`Effect.CreateEffect(c)` and `e:Clone()` all count, also those a relic puts on a monster later (`tc:RegisterEffect(x)`
+when it is Summoned); several relics each get their own icon. Curses from mods (`curses/<key>.lua`, blocks) show under
+the curse's icon the same way. Effects that set the stat to a value (`EFFECT_SET_ATTACK`, `EFFECT_SET_ATTACK_FINAL`,
+`EFFECT_SET_BASE_ATTACK` and their DEF ones) show the value they set ("ATK → 2000"). A monster in your hand, GY, Deck or
+Extra Deck, or Set, also shows its "On the field" ATK/DEF with your relic's field effects added: the game asks each
+effect's range, condition, target and value as if the card were face-up in Attack Position in your Monster Zone, so a
+target that checks `c:IsFaceup()` counts there too, and so do values set (the final one is the stat). A boost the
+relic's code gives when the monster is Summoned comes in only through `Relic.Forecast` (above). A relic whose "Crew
+Member" monsters gain 400 ATK (`0xa42` is the set code the mod gives "Crew Member", see **An archetype's set code**
+under Cards; a made code is in the README of the Mod Maker's "Export the cards for EDOPro"):
+
+```lua
+-- "Crew Member" monsters you control gain 400 ATK. The window of each shows this relic's icon with +400 ATK.
+local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD)
+e:SetCode(EFFECT_UPDATE_ATTACK)
+e:SetTargetRange(LOCATION_MZONE,0)
+e:SetTarget(function(e,c) return c:IsSetCard(0xa42) end)
+e:SetValue(400)
+Duel.RegisterEffect(e,0)
+```
+
+The block `{"when": {"k": "always"}, "do": [{"k": "boost_atk", "monster": "set:Crew Member", "n": 400}]}` does the
+same with no code (in the Mod Maker: "Build the effect from blocks…" on the relic, "always", then the ATK block with the
+archetype picked by name), and shows in the window the same way. The game's effect kind `archetype_atk` is something else: 400 ATK for each face-up monster of the
+archetype on the field (Ojama Gang, the archetype relics), so 3 of them gain 1,200 each.
 
 Once per duel, during your Standby Phase, choose a card from your Deck:
 
