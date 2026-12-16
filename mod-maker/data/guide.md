@@ -584,6 +584,12 @@ Example: `examples/roster-sample`.
   pack, often a new `draft_only` pack in `packs.json` with a `reward_pack`). Pictures are paths under `assets/`:
   ship `assets/characters/aria.png` and write `"sprite": "characters/aria.png"`. `background` is the big picture
   behind the portrait.
+- **Duel backgrounds**: `duel_background` on a new duelist, or `"duel_backgrounds": {"9": "duel-aurora",
+  "storm_mage": "backgrounds/storm-field.jpg"}` for any opponent (a game id or a mod key), is the backdrop behind the
+  duel field when they duel. One of the game's eight (`duel` Spiral, `duel-summoning`, `duel-glyphs`, `duel-embers`,
+  `duel-stars`, `duel-aurora`, `duel-ripples`, `duel-rays`) or a picture of the mod under `assets/` (.png, .jpg, .webp;
+  landscape, about 1920 × 1080), shown as a still picture. Left out, the opponent keeps the game's own backdrop.
+  Mod Maker: Opponents & decks (each new opponent's "Duel background", and "Duel backgrounds" for any opponent).
 - `starting_packs` (the packs a run starts with, in order; the game's loadouts have 4: the character pack twice, then
   two supporting packs). `"character"` in the list means the duelist's own character pack (`pack`; left out, the
   first pack the list names is the character pack). `starting_relic` (a relic id, or `random`, `random_archetype`, `none`),
@@ -669,7 +675,7 @@ Example: `examples/relic-sample`.
     `card_in_gy`, `card_in_hand` (`card`); `control_monsters_of`, `gy_monsters_at_least` (`n`, `monster`);
     `control_level_at_least` (`n`); `field_spell` (a Field Spell is face-up), `battle_phase_now`; `coin_heads` (toss a
     coin: the actions only on heads) and `dice_at_least` (roll a die: only on `n` or higher), not under `always`, summon
-    procedures or the moments outside duels; `it_level_at_least`, `it_atk_at_least` (`n`), `it_is` (`monster`): about
+    procedures or the moments outside duels; `it_level_at_least`, `it_level_at_most`, `it_atk_at_least` (`n`), `it_is` (`monster`): about
     "it", the monster of the moment (see below).
   - `do` (in order): `gain_lp`, `lose_lp`, `set_lp`, `damage`, `damage_both`, `opponent_gain_lp`, `draw`,
     `opponent_draw`, `mill_opponent`, `mill_self`, `gy_to_deck` (`n`); `discard_random`, `opponent_discard_random`;
