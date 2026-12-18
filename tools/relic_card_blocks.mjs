@@ -23,6 +23,7 @@ const readJson = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 // Every card action (not the always-on ones) and state condition, with values the randomizer would deal.
 const DUMP = `import sys,os,json,random
 os.chdir(sys.argv[1]);sys.path.insert(0,sys.argv[1]);sys.path.insert(0,sys.argv[1]+'/game')
+import game_path;game_path.install()
 import randomizer as R
 out=[]
 for cat in ('acts','conds'):

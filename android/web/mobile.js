@@ -17047,7 +17047,8 @@ async function boot() {
       "Step 4 of 6 · Restoring campaign…";
 
     await py.run(
-      "import sys\nsys.path[:0]=['/game/game','/game']\nimport mobile_backend",
+      // game_path puts the folders of game/ on sys.path; /game itself holds the installed mods' Python (mods.<name>).
+      "import sys\nsys.path[:0]=['/game/game','/game']\nimport game_path\ngame_path.install()\nimport mobile_backend",
     );
     await refreshContentFromPython(py, content);
     const bootRestore = await command("init");

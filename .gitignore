@@ -88,3 +88,6 @@ Thumbs.db
 # Ignore python virtual environments
 .venv/
 venv/
+
+# Snapshots and screenshots of the Playwright MCP browser
+/.playwright-mcp/

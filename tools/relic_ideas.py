@@ -18,6 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "game"))
+import game_path
+
+game_path.install()
 import mod_relic_blocks as m  # noqa: E402
 
 # The blocks added for these ideas.

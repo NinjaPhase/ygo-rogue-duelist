@@ -315,6 +315,9 @@ def table(characters=None, playable=None, dates_from_git=False):
     if characters is None:
         sys.path.insert(0, str(ROOT))
         sys.path.insert(0, str(ROOT / "game"))
+        import game_path
+
+        game_path.install()
         import content
 
         characters, playable = content.CHARACTERS, content.PLAYABLE_IDS

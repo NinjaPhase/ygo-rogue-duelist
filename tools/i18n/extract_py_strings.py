@@ -44,7 +44,7 @@ def literal(node):
 
 
 found = {}
-for path in sorted((ROOT / "game").glob("*.py")):
+for path in sorted((ROOT / "game").rglob("*.py")):
     if SKIP.match(path.name):
         continue
     tree = ast.parse(path.read_text(encoding="utf8"))

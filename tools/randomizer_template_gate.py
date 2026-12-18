@@ -19,6 +19,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "game"))
+import game_path
+
+game_path.install()
 import randomizer as R
 
 R.DEAL_MODE = False  # the gate forces blocks onto rolled cards

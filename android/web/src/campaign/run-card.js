@@ -1572,7 +1572,7 @@ export function drawRunCard(canvas, d) {
 
 const count = (n) => Number(n || 0).toLocaleString("en-US");
 // Discord 2026-12-08 (thewildlink: "119 hours"): Run time is the run's active playtime (run.active_seconds, counted by
-// run-playtime.js like the device's active hours; android/mobile_backend.py 'finish'). Runs saved before it have only
+// run-playtime.js like the device's active hours; game/core/mobile_backend.py 'finish'). Runs saved before it have only
 // their start and end: the wall clock is shown only when it could be one sitting (at most 4 hours); a longer one spans
 // sessions and is left out, as there is no record of how long was actually played.
 export const LEGACY_RUN_TIME_MAX = 4 * 3600;

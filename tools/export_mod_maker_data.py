@@ -21,6 +21,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "game"))
+import game_path
+
+game_path.install()
 os.chdir(ROOT)
 
 import campaign as g  # noqa: E402
@@ -222,12 +225,12 @@ def _outside():
 
     kinds, keys = set(), set()
     for name in (
-        "game/campaign_expansion.py",
-        "game/campaign.py",
-        "game/shop_rewards.py",
-        "game/reward_slots.py",
-        "game/cursed_relics.py",
-        "game/choice_relics.py",
+        "game/run/campaign_expansion.py",
+        "game/core/campaign.py",
+        "game/run/shop_rewards.py",
+        "game/run/reward_slots.py",
+        "game/relics/cursed_relics.py",
+        "game/relics/choice_relics.py",
     ):
         path = ROOT / name
         if not path.exists():

@@ -11,6 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "game"))
+import game_path
+
+game_path.install()
 LANGS = ("de", "es", "fr", "it", "pt", "ja", "ko", "zh")
 TERMS = {
     # Duel action labels (engine.js choices: "Summon · <card>", shown as "Summon").

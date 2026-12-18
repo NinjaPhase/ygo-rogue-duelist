@@ -134,6 +134,7 @@ const patched = execFileSync(
     "-c",
     `import sys,pathlib
 sys.path[:0]=['tools','game']
+import game_path;game_path.install()
 import build_pwa
 text=pathlib.Path(sys.argv[1]).read_text(encoding='utf8')
 sys.stdout.buffer.write(build_pwa.route_saves_through_web_storage(text).encode('utf8'))

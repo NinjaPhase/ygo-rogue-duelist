@@ -7,9 +7,14 @@ anything in saves/ changed anyway.
 
 from pathlib import Path
 
-import campaign
-import pytest
-import storage
+import game_path
+
+# The folders of game/ (pyproject.toml puts game/ itself on sys.path).
+game_path.install()
+
+import campaign  # noqa: E402
+import pytest  # noqa: E402
+import storage  # noqa: E402
 
 REAL_SAVES = Path(__file__).resolve().parents[2] / "saves"
 

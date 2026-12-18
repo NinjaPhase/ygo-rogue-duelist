@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 runpy.run_path(str(ROOT / "tools/safe_write.py"))["install"]()
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "game"))
+import game_path
+
+game_path.install()
 LANGS = ["de", "es", "fr", "it", "ja", "ko", "pt", "zh"]
 
 # key -> (name translations, text translations), in LANGS order. English comes from relic_fusions.FUSED.

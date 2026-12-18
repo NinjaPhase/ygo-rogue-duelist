@@ -31,6 +31,9 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "game"))
+import game_path
+
+game_path.install()
 BASE = "https://arab-duelists.com"
 TRANSLATIONS = ROOT / "data/i18n/cards/ar.json"
 LOCAL = ROOT / "local/arabic-cards"

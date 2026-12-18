@@ -107,6 +107,9 @@ def bundle():
     """{script name: text} the engine runs, in a fixed order (android/web/public/scripts.json)."""
     sys.path.insert(0, str(ROOT))
     sys.path.insert(0, str(ROOT / "game"))
+    import game_path
+
+    game_path.install()
     import custom_cards
 
     combined = sources()

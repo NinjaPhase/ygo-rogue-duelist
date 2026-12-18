@@ -11,6 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "game"))
+import game_path
+
+game_path.install()
 sys.stdout.reconfigure(encoding="utf8")
 old = json.loads((ROOT / "data/cards.json").read_text(encoding="utf-8-sig"))
 cards = {c["id"]: c for c in old if c["date"] <= "2004-03-31"}

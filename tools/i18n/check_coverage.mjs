@@ -619,7 +619,7 @@ const randomizedPrompts = new Map(
     .map(([k, v]) => [v, `prompt-strings.json ${k}`]),
 );
 {
-  const py = read("game/randomizer.py");
+  const py = read("game/cards/randomizer.py");
   for (const m of py.matchAll(/\blabel='([^']+)'/g))
     randomizedPrompts.set(m[1], "randomizer.py ACTS label");
   randomizedPrompts.set('Pay LP to keep "{0}"?', "randomizer.py _strings");
@@ -690,7 +690,7 @@ const lossReasons = new Map();
     "Defeated by the effect of",
     "Decked out by the effect of",
   ])
-    lossReasons.set(s, "game/loss_reason.py");
+    lossReasons.set(s, "game/core/loss_reason.py");
   // Action Field and Deck Masters rules never run in this game.
   for (const [id, s] of Object.entries(
     JSON.parse(read("data/victory-reasons.json")),

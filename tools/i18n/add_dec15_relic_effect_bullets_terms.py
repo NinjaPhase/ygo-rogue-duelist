@@ -142,6 +142,9 @@ def new_texts():
     """{key: the relic's text in the Python data (with its line breaks)}."""
     sys.path.insert(0, str(ROOT))
     sys.path.insert(0, str(ROOT / "game"))
+    import game_path
+
+    game_path.install()
     import content
 
     return {key: content.ARTIFACTS[key][2] for key in RELICS}

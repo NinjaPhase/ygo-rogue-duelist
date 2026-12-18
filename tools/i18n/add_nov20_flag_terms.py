@@ -39,6 +39,9 @@ TERMS = {
 def main():
     sys.path.insert(0, str(ROOT))
     sys.path.insert(0, str(ROOT / "game"))
+    import game_path
+
+    game_path.install()
     import content
 
     # The key must be exactly the game's English text.

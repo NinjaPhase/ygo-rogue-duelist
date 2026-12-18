@@ -19,6 +19,9 @@ safe_write.install()
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "game"))
+import game_path
+
+game_path.install()
 BUILD_TEMP = ROOT / "temp/build"
 BUILD_TEMP.mkdir(parents=True, exist_ok=True)
 os.environ["TMP"] = os.environ["TEMP"] = str(BUILD_TEMP)
@@ -94,12 +97,13 @@ def sync():
         + ";\n",
         encoding="utf8",
     )
-    # Every module in game/ ships: the page writes them to /game/game/ and mobile.js puts that folder on sys.path.
+    # Every module in game/ ships, in its folder: the page writes them under /game/game/, and mobile.js puts that folder
+    # on sys.path and runs game_path.install() for the folders in it.
     files = {
-        "game/" + p.name: p.read_text(encoding="utf8")
-        for p in sorted((ROOT / "game").glob("*.py"))
+        "game/" + p.relative_to(ROOT / "game").as_posix(): p.read_text(encoding="utf8")
+        for p in sorted((ROOT / "game").rglob("*.py"))
+        if "__pycache__" not in p.parts
     }
-    files["mobile_backend.py"] = (A / "mobile_backend.py").read_text(encoding="utf8")
     # data/cards.json is not read by the game: campaign_expansion loads the pool from data/era-cards.json.
     for p in (ROOT / "data").glob("*.json"):
         if p.name != "cards.json":

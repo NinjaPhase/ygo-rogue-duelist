@@ -12,6 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "game"))
+import game_path
+
+game_path.install()
 sys.path.insert(0, str(ROOT / "tools"))
 import randomizer as R
 from safe_write import write_bytes
@@ -83,14 +86,14 @@ def calibrate(rounds=5):
             )
     R.FAMILY_FACTORS.clear()
     R.FAMILY_FACTORS.update(factors)
-    s = (ROOT / "game/randomizer.py").read_text(encoding="utf8")
+    s = (ROOT / "game/cards/randomizer.py").read_text(encoding="utf8")
     new = (
         "FAMILY_FACTORS="
         + json.dumps(factors)
         + "   # calibrated by tools/randomizer_families.py --calibrate"
     )
     s = re.sub(r"^FAMILY_FACTORS=.*$", lambda m: new, s, count=1, flags=re.M)
-    write_bytes(ROOT / "game/randomizer.py", s.encode("utf8"))
+    write_bytes(ROOT / "game/cards/randomizer.py", s.encode("utf8"))
     print("wrote", new)
 
 

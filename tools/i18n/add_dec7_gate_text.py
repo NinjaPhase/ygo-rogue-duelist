@@ -41,6 +41,9 @@ def first_end(text, lang):
 def main():
     sys.path.insert(0, str(ROOT))
     sys.path.insert(0, str(ROOT / "game"))
+    import game_path
+
+    game_path.install()
     import content
 
     new = content.ARTIFACTS["ultimate_gate_combination"][2]
