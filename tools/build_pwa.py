@@ -19,32 +19,48 @@ from PIL import Image
 safe_write.install()
 
 
+def patch(pattern, replacement, text, what, count=1):
+    """text with every match of pattern replaced; fails the build unless there are exactly count matches.
+
+    The client is formatted with Prettier (npm run js:fix), so the patterns below accept either quote and any
+    whitespace instead of one exact spelling: a patch that silently matched nothing would ship an unpatched build.
+    """
+    text, n = re.subn(pattern, lambda m: replacement, text)
+    assert n == count, f"{what}: expected {count} match(es), found {n}"
+    return text
+
+
+SAVE_KEY = r"""["']shadow-run-mobile["']"""
+
+
 def route_saves_through_web_storage(text):
     """mobile.js with every web save and load sent through webStorage (pwa-storage.js)."""
     # Every save and load must go through webStorage (IndexedDB). v0.2.44 shipped a persist() reworded to
     # "else try{localStorage.setItem(...)}catch{...}", which the old single pattern missed, so web saves went to
     # localStorage while loads read IndexedDB (progress lost on reload, Discord 2026-11-25). Fail the build instead.
     # Dec 8: persist() frees room in localStorage before a big save (storeWithRoom); the web build still saves to IndexedDB.
-    old = next(
-        (
-            o
-            for o in (
-                "else try{storeWithRoom(localStorage,'shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}",
-                "else try{localStorage.setItem('shadow-run-mobile',data)}catch{throw Error(SAVE_FAILED)}",
-            )
-            if text.count(o) == 1
-        ),
-        None,
+    text = patch(
+        r"else\s*try\s*\{\s*(?:storeWithRoom\(\s*localStorage\s*,|localStorage\.setItem\()\s*"
+        + SAVE_KEY
+        + r"\s*,\s*data\s*\)\s*;?\s*\}\s*catch\s*\{\s*throw\s+Error\(\s*SAVE_FAILED\s*\)\s*;?\s*\}",
+        "else await webStorage.saveGame(data);",
+        text,
+        "persist() web save",
     )
-    assert old, "persist() web save not found"
-    text = text.replace(old, "else await webStorage.saveGame(data);")
-    old = "else localStorage.setItem('shadow-run-mobile',data)"
-    assert old in text
-    text = text.replace(old, "else await webStorage.saveGame(data)")
-    old = "localStorage.getItem('shadow-run-mobile')||'{}'"
-    assert old in text
-    text = text.replace(old, "await webStorage.load()")
-    assert "'shadow-run-mobile'" not in text, (
+    text = patch(
+        r"else\s+localStorage\.setItem\(\s*" + SAVE_KEY + r"\s*,\s*data\s*\)",
+        "else await webStorage.saveGame(data)",
+        text,
+        "recovered progress web save",
+    )
+    text = patch(
+        r"localStorage\.getItem\(\s*" + SAVE_KEY + r"\s*\)\s*\|\|\s*[\"']\{\}[\"']",
+        "await webStorage.load()",
+        text,
+        "web save loads",
+        count=2,
+    )
+    assert not re.search(SAVE_KEY, text), (
         "mobile.js still reads or writes the web save outside webStorage"
     )
     return text
@@ -93,13 +109,13 @@ def build(root, out, templates, bundle_artwork=False):
         (out / name).write_text(json.dumps(chunk, ensure_ascii=False), encoding="utf8")
     engine = out / "src/engine/engine.js"
     text = engine.read_text(encoding="utf8")
-    old = "fetch('scripts.json').then(r=>r.json())"
-    assert text.count(old) == 1
-    text = text.replace(
-        old,
+    text = patch(
+        r"""fetch\(\s*["']scripts\.json["']\s*\)\.then\(\s*\(?r\)?\s*=>\s*r\.json\(\)\s*\)""",
         "Promise.all("
         + json.dumps(paths)
         + '.map(url=>fetch(url).then(r=>{if(!r.ok)throw Error("Could not load card scripts");return r.json()}))).then(parts=>Object.assign({},...parts))',
+        text,
+        "engine.js card scripts fetch",
     )
     engine.write_text(text, encoding="utf8")
     for name in ["pwa-storage.js", "pwa.js", "pwa.css"]:
@@ -112,12 +128,11 @@ def build(root, out, templates, bundle_artwork=False):
         "Updating the app keeps your save.",
         "Web updates keep your saves. Export a backup before clearing browser data.",
     )
-    old = "${btn('How to Play','tutorial')}"
-    assert old in text
-    text = text.replace(
-        old,
-        '<button id="web-app-options">Install, offline play &amp; save backups</button>'
-        + old,
+    text = patch(
+        r"""(?=\$\{btn\(\s*["']How to Play["']\s*,\s*["']tutorial["']\s*\)\})""",
+        '<button id="web-app-options">Install, offline play &amp; save backups</button>',
+        text,
+        "Settings › About buttons",
     )
     marker = '<small style="padding-bottom:8px">Fan Experiment'
     assert marker in text
@@ -211,7 +226,7 @@ def build(root, out, templates, bundle_artwork=False):
     else:
         # Hosted builds compare with the live version before booting (web-boot.js). Each itch upload has its own URL.
         text, n = re.subn(
-            r'<script type="module" src="mobile\.js(?:\?[^"]*)?"></script><script type="module" src="pwa\.js"></script>',
+            r'<script type="module" src="mobile\.js(?:\?[^"]*)?"></script>\s*<script type="module" src="pwa\.js"></script>',
             '<script type="module" src="web-boot.js"></script>',
             page.read_text(encoding="utf8"),
         )

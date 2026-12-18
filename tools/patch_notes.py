@@ -29,6 +29,8 @@ from urllib.parse import quote, unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "data/patch-notes"
+# The client's public/ folder ships at the app's root: the game's assets/ and patch-notes/ are both in it.
+PUBLIC = ROOT / "android/web/public"
 OUT = ROOT / "android/web/public/patch-notes"
 LANGS = ("en", "de", "es", "fr", "it", "ja", "ko", "pt", "zh", "ar", "tr")
 
@@ -88,7 +90,7 @@ def _asset_path(url):
     return (
         match.group(1)
         if match
-        and (ROOT / "android/web" / match.group(1)).exists()
+        and (PUBLIC / match.group(1)).exists()
         or match
         and (ROOT / match.group(1)).exists()
         else None
@@ -420,10 +422,11 @@ def _compare(a, b):
 
 def render_check(stack, measure, alone_cache):
     """Draw the window's stack of sheets [(name, fragment)] inside the game's CSS, and each sheet alone; list the differences."""
-    base = (ROOT / "android/web").as_uri() + "/"
+    # Sheets link assets/... as the app sees them (public/ at its root); the stylesheets stay in android/web.
+    base = PUBLIC.as_uri() + "/"
     head = f'<!doctype html><html><head><meta charset="utf-8"><base href="{base}">'
     game = (
-        f'{head}<link rel="stylesheet" href="mobile.css"><link rel="stylesheet" href="vector-backgrounds.css"></head><body>'
+        f'{head}<link rel="stylesheet" href="../mobile.css"><link rel="stylesheet" href="../vector-backgrounds.css"></head><body>'
         f'<dialog id="modal" class="patch-notes-modal" open><div class="modal-head"><h2>Patch notes</h2><button>Close</button></div>'
         f'<div class="patch-notes" data-no-i18n>{"".join(f for _, f in stack)}</div></dialog>{MEASURE}</body></html>'
     )
@@ -485,7 +488,7 @@ def check(render=True, version=None):
             for link in re.findall(r"""(?:src="|url\(')([^"']+)""", text):
                 if (
                     not link.startswith("data:")
-                    and not (ROOT / "android/web" / unquote(link)).is_file()
+                    and not (PUBLIC / unquote(link)).is_file()
                 ):
                     problems.append(f"{name}: missing asset {link}")
             problems += [
